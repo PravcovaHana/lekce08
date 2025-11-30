@@ -1,7 +1,9 @@
 package cz.czechitas.java2webapps.lekce8.controller;
 
 import cz.czechitas.java2webapps.lekce8.entity.Osoba;
+import cz.czechitas.java2webapps.lekce8.service.OsobaService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -15,9 +17,13 @@ import java.util.List;
 @Controller
 public class OsobaController {
 
-    private final List<Osoba> seznamOsob = List.of(
-            new Osoba(1L, "Božena", "Němcová", LocalDate.of(1820, 2, 4), "Vídeň", null, null)
-    );
+    private OsobaService osobaService;
+
+    @Autowired
+    public OsobaController(OsobaService osobaService) {
+        this.osobaService = osobaService;
+    }
+
 
     @InitBinder
     public void nullStringBinding(WebDataBinder binder) {
@@ -29,13 +35,13 @@ public class OsobaController {
     public ModelAndView seznam() {
         //TODO načíst seznam osob
         return new ModelAndView("seznam")
-                .addObject("osoby", seznamOsob);
+                .addObject("osoby", osobaService.seznamVsech());
     }
 
     @GetMapping("/novy")
     public ModelAndView novy() {
         return new ModelAndView("detail")
-                .addObject("osoba", new Osoba());
+                .addObject("osoba", osobaService.nova());
     }
 
     @PostMapping("/novy")
@@ -43,7 +49,7 @@ public class OsobaController {
         if (bindingResult.hasErrors()) {
             return "detail";
         }
-        //TODO uložit údaj o nové osobě
+        osobaService.pridat(osoba);
         return "redirect:/";
     }
 
@@ -51,7 +57,7 @@ public class OsobaController {
     public ModelAndView detail(@PathVariable long id) {
         //TODO načíst údaj o osobě
         return new ModelAndView("detail")
-                .addObject("osoba", seznamOsob.get(0));
+                .addObject("osoba", osobaService.detail(id));
     }
 
     @PostMapping("/{id:[0-9]+}")
@@ -59,13 +65,13 @@ public class OsobaController {
         if (bindingResult.hasErrors()) {
             return "detail";
         }
-        //TODO uložit údaj o osobě
+        osobaService.upravit(osoba);
         return "redirect:/";
     }
 
     @PostMapping(value = "/{id:[0-9]+}", params = "akce=smazat")
     public String smazat(@PathVariable long id) {
-        //TODO smazat údaj o osobě
+        osobaService.smazat(id);
         return "redirect:/";
     }
 
